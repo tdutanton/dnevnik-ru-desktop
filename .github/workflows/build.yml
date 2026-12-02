@@ -1,0 +1,29 @@
+﻿name: build
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Build
+        run: dotnet build src/DnevnikDesktop/DnevnikDesktop.csproj -c Release
+
+      - name: Core tests
+        run: dotnet run --project tests/DnevnikDesktop.Core.Tests/DnevnikDesktop.Core.Tests.csproj -c Release

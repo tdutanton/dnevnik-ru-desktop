@@ -1,0 +1,15 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>DnevnikDesktop.Core</RootNamespace>
+    <AssemblyName>DnevnikDesktop.Core</AssemblyName>
+    <Version>1.0.0</Version>
+    <Authors>tdutanton</Authors>
+    <Description>Клиент официального API dnevnik.ru для настольного приложения.</Description>
+    <RepositoryUrl>https://github.com/tdutanton/dnevnik-ru-desktop</RepositoryUrl>
+  </PropertyGroup>
+
+</Project>
