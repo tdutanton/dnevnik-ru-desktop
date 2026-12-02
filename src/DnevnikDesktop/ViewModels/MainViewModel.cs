@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.Text.RegularExpressions;
@@ -1174,6 +1174,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             subjectNames.TryAdd(finalMark.Subject, $"Предмет {finalMark.Subject}");
 
         var finals = finalMarks
+            .Where(mark => mark.FinalMark?.Date is { } finalDate &&
+                           period.Start is not null &&
+                           period.Finish is not null &&
+                           finalDate.Date >= period.Start.Value.Date &&
+                           finalDate.Date <= period.Finish.Value.Date)
             .GroupBy(mark => mark.Subject)
             .ToDictionary(grouping => grouping.Key, grouping => grouping.First().FinalMark);
 

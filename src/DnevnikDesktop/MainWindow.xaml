@@ -533,7 +533,7 @@
                                     <DataGrid ItemsSource="{Binding PerformanceRows}" MaxHeight="420">
                                         <DataGrid.Columns>
                                             <DataGridTextColumn Header="Предмет" Binding="{Binding Subject}" Width="*" />
-                                            <DataGridTextColumn Header="Итог" Binding="{Binding FinalMark}" Width="70" />
+                                            <DataGridTextColumn Header="Итог за период" Binding="{Binding FinalMark}" Width="110" />
                                             <DataGridTextColumn Header="Средний" Binding="{Binding Average}" Width="90" />
                                             <DataGridTextColumn Header="Оценок" Binding="{Binding MarksCount}" Width="80" />
                                             <DataGridTextColumn Header="Последняя" Binding="{Binding LastMarkDate}" Width="100" />
