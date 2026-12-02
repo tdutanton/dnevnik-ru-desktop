@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.Text.RegularExpressions;
@@ -11,6 +11,9 @@ namespace DnevnikDesktop.ViewModels;
 public sealed class MainViewModel : ObservableObject, IDisposable
 {
     private static readonly CultureInfo Ru = CultureInfo.GetCultureInfo("ru-RU");
+    private static readonly Regex LessonTimeRegex = new(
+        @"(?<start>\d{1,2}:\d{2})\s*[-–—]\s*(?<end>\d{1,2}:\d{2})",
+        RegexOptions.Compiled);
     private static readonly string[] MonthNamesGenitive =
     [
         "января", "февраля", "марта", "апреля", "мая", "июня",
@@ -20,6 +23,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private readonly DnevnikApiClient _api;
     private readonly ITokenStore _tokenStore;
     private readonly SettingsStore _settingsStore;
+    private readonly Dictionary<long, IReadOnlyList<Person>> _schoolTeachersCache = [];
     private DnevnikAuthService _auth;
     private AppSettings _settings = new();
     private ContextInfo? _context;
@@ -901,14 +905,23 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         var group = _selectedGroup!;
         var from = DateOnly.FromDateTime(_weekStart);
         var to = DateOnly.FromDateTime(_weekStart.AddDays(6));
-        var schedule = await _api.GetScheduleAsync(child.PersonId, group.Id, from, to);
+        var scheduleTask = _api.GetScheduleAsync(child.PersonId, group.Id, from, to);
+        var schoolTeachersTask = TryGetSchoolTeachersAsync(_schoolId);
+        await Task.WhenAll(scheduleTask, schoolTeachersTask);
+
+        var schedule = await scheduleTask;
+        var schoolTeachers = await schoolTeachersTask;
 
         var subjectMap = BuildSubjectMap(schedule, group);
-        var teacherMap = schedule.Days
-            .SelectMany(day => day.Teachers)
-            .Where(teacher => teacher.Person is not null)
-            .GroupBy(teacher => teacher.Person!.Id)
-            .ToDictionary(grouping => grouping.Key, grouping => TeacherSurname(grouping.First().Person!));
+        var teacherMap = new Dictionary<long, string>();
+        foreach (var teacher in schoolTeachers)
+            teacherMap[teacher.Id] = FormatTeacherName(teacher);
+        foreach (var teacher in schedule.Days
+                     .SelectMany(day => day.Teachers)
+                     .Where(teacher => teacher.Person is not null))
+        {
+            teacherMap.TryAdd(teacher.Person!.Id, FormatTeacherName(teacher.Person));
+        }
 
         var days = new List<ScheduleDayVm>();
         for (var offset = 0; offset < 7; offset++)
@@ -950,6 +963,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 }
             }
 
+            day.Details = BuildDayDetails(day.Lessons);
             day.NotifyFilled();
             days.Add(day);
         }
@@ -1422,14 +1436,108 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _ => 4
     };
 
-    private static string TeacherSurname(Person person)
+    private static string FormatTeacherName(Person person)
     {
         if (!string.IsNullOrWhiteSpace(person.LastName))
-            return person.LastName.Trim();
+        {
+            var initials = BuildInitials(person.FirstName, person.MiddleName);
+            return string.IsNullOrWhiteSpace(initials)
+                ? person.LastName.Trim()
+                : $"{person.LastName.Trim()} {initials}";
+        }
 
-        var displayName = person.DisplayName.Trim();
-        var space = displayName.IndexOf(' ');
-        return space > 0 ? displayName[..space] : displayName;
+        if (!string.IsNullOrWhiteSpace(person.ShortName))
+            return person.ShortName.Trim();
+
+        return person.DisplayName;
+    }
+
+    private static string BuildInitials(string? firstName, string? middleName)
+    {
+        var initials = "";
+        if (!string.IsNullOrWhiteSpace(firstName))
+            initials += char.ToUpperInvariant(firstName.Trim()[0]) + ".";
+        if (!string.IsNullOrWhiteSpace(middleName))
+            initials += char.ToUpperInvariant(middleName.Trim()[0]) + ".";
+        return initials;
+    }
+
+    private async Task<IReadOnlyList<Person>> TryGetSchoolTeachersAsync(long schoolId)
+    {
+        if (schoolId == 0)
+            return [];
+
+        if (_schoolTeachersCache.TryGetValue(schoolId, out var cached))
+            return cached;
+
+        try
+        {
+            var teachers = await _api.GetSchoolTeachersAsync(schoolId);
+            if (teachers.Count > 0)
+                _schoolTeachersCache[schoolId] = teachers;
+            return teachers;
+        }
+        catch (DnevnikApiException exception) when (
+            exception.StatusCode is System.Net.HttpStatusCode.Forbidden
+                or System.Net.HttpStatusCode.NotFound
+                or System.Net.HttpStatusCode.BadRequest)
+        {
+            return [];
+        }
+    }
+
+    private static string BuildDayDetails(IReadOnlyCollection<LessonVm> lessons)
+    {
+        if (lessons.Count == 0)
+            return "";
+
+        var details = LessonCountText(lessons.Count);
+        var ranges = lessons
+            .Select(lesson => TryParseLessonTimeRange(lesson.TimeText, out var start, out var end)
+                ? (Start: start, End: end)
+                : ((TimeSpan Start, TimeSpan End)?)null)
+            .Where(range => range is not null)
+            .Select(range => range!.Value)
+            .ToList();
+
+        if (ranges.Count > 0)
+        {
+            var start = ranges.Min(range => range.Start);
+            var end = ranges.Max(range => range.End);
+            details += $" · {start:hh\\:mm}–{end:hh\\:mm}";
+        }
+
+        return details;
+    }
+
+    private static bool TryParseLessonTimeRange(string? text, out TimeSpan start, out TimeSpan end)
+    {
+        start = default;
+        end = default;
+        if (string.IsNullOrWhiteSpace(text))
+            return false;
+
+        var match = LessonTimeRegex.Match(text);
+        if (!match.Success)
+            return false;
+
+        return TimeSpan.TryParseExact(match.Groups["start"].Value, @"h\:mm", CultureInfo.InvariantCulture, out start) &&
+               TimeSpan.TryParseExact(match.Groups["end"].Value, @"h\:mm", CultureInfo.InvariantCulture, out end);
+    }
+
+    private static string LessonCountText(int count)
+    {
+        var mod100 = count % 100;
+        var mod10 = count % 10;
+        var word = mod100 is >= 11 and <= 14
+            ? "уроков"
+            : mod10 switch
+            {
+                1 => "урок",
+                2 or 3 or 4 => "урока",
+                _ => "уроков"
+            };
+        return $"{count} {word}";
     }
 
     private static string BuildRoleLabel(IEnumerable<string> roles)
@@ -1573,6 +1681,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     {
         Children.Clear();
         Groups.Clear();
+        _schoolTeachersCache.Clear();
         Periods.Clear();
         ScheduleDays.Clear();
         HomeworkDays.Clear();

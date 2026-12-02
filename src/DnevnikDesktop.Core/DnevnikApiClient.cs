@@ -207,6 +207,12 @@ public sealed class DnevnikApiClient : IDisposable
         await GetAsync<List<Subject>>($"schools/{Long(schoolId)}/subjects", cancellationToken)
             .ConfigureAwait(false) ?? [];
 
+    public async Task<IReadOnlyList<Person>> GetSchoolTeachersAsync(
+        long schoolId,
+        CancellationToken cancellationToken = default) =>
+        await GetAsync<List<Person>>($"schools/{Long(schoolId)}/teachers", cancellationToken)
+            .ConfigureAwait(false) ?? [];
+
     private async Task<T> GetAsync<T>(
         string path,
         CancellationToken cancellationToken,

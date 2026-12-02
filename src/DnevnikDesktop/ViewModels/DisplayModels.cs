@@ -155,6 +155,8 @@ public sealed class PeriodOption
 
 public sealed class ScheduleDayVm : ObservableObject
 {
+    private string _details = "";
+
     public required DateTime Date { get; init; }
     public required string Header { get; init; }
     public bool IsToday => Date.Date == DateTime.Today;
@@ -163,6 +165,18 @@ public sealed class ScheduleDayVm : ObservableObject
     public string EmptyText => Date.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday
         ? "Выходной"
         : "Уроков нет";
+
+    public string Details
+    {
+        get => _details;
+        set
+        {
+            if (SetProperty(ref _details, value))
+                OnPropertyChanged(nameof(HasDetails));
+        }
+    }
+
+    public bool HasDetails => !string.IsNullOrWhiteSpace(Details);
 
     public void NotifyFilled()
     {

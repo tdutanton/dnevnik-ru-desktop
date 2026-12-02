@@ -290,7 +290,12 @@
                                             <Border Style="{StaticResource Card}" Margin="0,0,0,12">
                                                 <StackPanel>
                                                     <Grid>
-                                                        <TextBlock Text="{Binding Header}" Style="{StaticResource H2}" />
+                                                        <StackPanel>
+                                                            <TextBlock Text="{Binding Header}" Style="{StaticResource H2}" />
+                                                            <TextBlock Text="{Binding Details}" Style="{StaticResource Muted}"
+                                                                       FontSize="12" Margin="0,2,0,0"
+                                                                       Visibility="{Binding HasDetails, Converter={StaticResource BoolToVisibility}}" />
+                                                        </StackPanel>
                                                         <Border Style="{StaticResource Chip}" HorizontalAlignment="Right"
                                                                 Visibility="{Binding IsToday, Converter={StaticResource BoolToVisibility}}">
                                                             <TextBlock Text="Сегодня" FontSize="11" FontWeight="SemiBold"
