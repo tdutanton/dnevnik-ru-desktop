@@ -1478,10 +1478,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             return teachers;
         }
         catch (DnevnikApiException exception) when (
-            exception.StatusCode is System.Net.HttpStatusCode.Forbidden
-                or System.Net.HttpStatusCode.NotFound
-                or System.Net.HttpStatusCode.BadRequest)
+            exception.StatusCode != System.Net.HttpStatusCode.Unauthorized)
         {
+            // Список учителей школы — необязательные данные: расписание
+            // показываем и с краткими именами из ответа schedule.
             return [];
         }
     }
