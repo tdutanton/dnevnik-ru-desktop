@@ -100,6 +100,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public ObservableCollection<GroupOption> Groups { get; } = [];
     public ObservableCollection<PeriodOption> Periods { get; } = [];
     public ObservableCollection<ScheduleDayVm> ScheduleDays { get; } = [];
+    public ObservableCollection<HomeworkDayVm> HomeworkDays { get; } = [];
     public ObservableCollection<HomeworkVm> Homeworks { get; } = [];
     public ObservableCollection<MarkVm> Marks { get; } = [];
     public ObservableCollection<PerformanceRowVm> PerformanceRows { get; } = [];
@@ -907,7 +908,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             .SelectMany(day => day.Teachers)
             .Where(teacher => teacher.Person is not null)
             .GroupBy(teacher => teacher.Person!.Id)
-            .ToDictionary(grouping => grouping.Key, grouping => grouping.First().Person!.DisplayName);
+            .ToDictionary(grouping => grouping.Key, grouping => TeacherSurname(grouping.First().Person!));
 
         var days = new List<ScheduleDayVm>();
         for (var offset = 0; offset < 7; offset++)
@@ -1020,15 +1021,32 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             });
         }
 
+        var ordered = items
+            .OrderBy(item => item.Date ?? DateTime.MaxValue)
+            .ThenBy(item => item.Subject, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+
         Homeworks.Clear();
-        foreach (var item in items
-                     .OrderBy(item => item.Date ?? DateTime.MaxValue)
-                     .ThenBy(item => item.Subject, StringComparer.CurrentCultureIgnoreCase))
-        {
+        foreach (var item in ordered)
             Homeworks.Add(item);
+
+        HomeworkDays.Clear();
+        foreach (var dayGroup in ordered
+                     .GroupBy(item => item.Date?.Date)
+                     .OrderBy(grouping => grouping.Key ?? DateTime.MaxValue))
+        {
+            var date = dayGroup.Key;
+            var day = new HomeworkDayVm
+            {
+                Date = date,
+                Header = date is null ? "Без даты" : FormatDayHeader(date.Value)
+            };
+            foreach (var item in dayGroup)
+                day.Items.Add(item);
+            HomeworkDays.Add(day);
         }
 
-        HasHomeworks = Homeworks.Count > 0;
+        HasHomeworks = HomeworkDays.Count > 0;
         _homeworkSubtitle = $"{WeekLabel} · {ClassLabel}";
         if (SelectedSection == AppSection.Homework)
             SectionSubtitle = _homeworkSubtitle;
@@ -1071,7 +1089,6 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 DateLabel = mark.Date is null ? "—" : mark.Date.Value.ToString("dd.MM.yyyy", Ru),
                 Subject = subject,
                 Value = mark.DisplayValue,
-                Type = MarkTypeText(mark.Type),
                 Mood = MoodText(mark.Mood),
                 Work = workText
             });
@@ -1359,20 +1376,6 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private static string FormatAverage(double? value) =>
         value is null ? "—" : value.Value.ToString("0.00", Ru);
 
-    private static string MarkTypeText(string? type) => type?.Trim() switch
-    {
-        null or "" or "NotSet" => "",
-        "Mark5" => "5-балльная",
-        "Mark7" => "7-балльная",
-        "Mark10" => "10-балльная",
-        "Mark12" => "12-балльная",
-        "Mark20" => "20-балльная",
-        "Mark100" => "100-балльная",
-        "MarkNA" => "не оценивается",
-        "Pass" or "PassFail" => "зачёт",
-        "FormativeMark" => "формирующая",
-        _ => type.Trim()
-    };
 
     private static string MoodText(string? mood) => mood?.Trim() switch
     {
@@ -1418,6 +1421,16 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         "Subgroup" => 3,
         _ => 4
     };
+
+    private static string TeacherSurname(Person person)
+    {
+        if (!string.IsNullOrWhiteSpace(person.LastName))
+            return person.LastName.Trim();
+
+        var displayName = person.DisplayName.Trim();
+        var space = displayName.IndexOf(' ');
+        return space > 0 ? displayName[..space] : displayName;
+    }
 
     private static string BuildRoleLabel(IEnumerable<string> roles)
     {
@@ -1562,6 +1575,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         Groups.Clear();
         Periods.Clear();
         ScheduleDays.Clear();
+        HomeworkDays.Clear();
         Homeworks.Clear();
         Marks.Clear();
         PerformanceRows.Clear();

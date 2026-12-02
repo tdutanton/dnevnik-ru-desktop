@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Windows.Input;
@@ -207,11 +207,17 @@ public sealed class MarkVm
     public string DateLabel { get; init; } = "";
     public string Subject { get; init; } = "Предмет не определён";
     public string Value { get; init; } = "—";
-    public string Type { get; init; } = "";
     public string Mood { get; init; } = "";
     public string Work { get; init; } = "";
-    public bool HasType => !string.IsNullOrWhiteSpace(Type);
     public bool HasWork => !string.IsNullOrWhiteSpace(Work);
+}
+
+public sealed class HomeworkDayVm
+{
+    public DateTime? Date { get; init; }
+    public required string Header { get; init; }
+    public bool IsToday => Date?.Date == DateTime.Today;
+    public ObservableCollection<HomeworkVm> Items { get; } = [];
 }
 
 public sealed class PerformanceRowVm

@@ -379,39 +379,57 @@
                                     </StackPanel>
                                 </Border>
 
-                                <ItemsControl ItemsSource="{Binding Homeworks}">
+                                <ItemsControl ItemsSource="{Binding HomeworkDays}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Border Style="{StaticResource Card}" Margin="0,0,0,10">
-                                                <StackPanel>
+                                            <StackPanel Margin="0,0,0,18">
+                                                <Border Background="#F9FAFB"
+                                                        BorderBrush="{StaticResource BorderBrush}"
+                                                        BorderThickness="0,0,0,1"
+                                                        CornerRadius="6" Padding="10,6" Margin="0,0,0,10">
                                                     <Grid>
-                                                        <StackPanel Orientation="Horizontal">
-                                                            <TextBlock Text="{Binding DateLabel}" FontWeight="SemiBold" />
-                                                            <Border Style="{StaticResource Chip}" Margin="8,0,0,0">
-                                                                <TextBlock Text="{Binding Type}" FontSize="11" FontWeight="SemiBold"
-                                                                           Foreground="{StaticResource AccentBrush}" />
-                                                            </Border>
-                                                            <Border Background="#FFFBEB" CornerRadius="10" Padding="8,3"
-                                                                    Margin="6,0,0,0"
-                                                                    Visibility="{Binding IsImportant, Converter={StaticResource BoolToVisibility}}">
-                                                                <TextBlock Text="Важно" FontSize="11" FontWeight="SemiBold"
-                                                                           Foreground="{StaticResource WarningBrush}" />
-                                                            </Border>
-                                                        </StackPanel>
-                                                        <TextBlock Text="{Binding Subject}" FontWeight="SemiBold"
-                                                                   HorizontalAlignment="Right" TextWrapping="Wrap"
-                                                                   Margin="12,0,0,0" />
+                                                        <TextBlock Text="{Binding Header}" Style="{StaticResource H2}" />
+                                                        <Border Style="{StaticResource Chip}" HorizontalAlignment="Right"
+                                                                Visibility="{Binding IsToday, Converter={StaticResource BoolToVisibility}}">
+                                                            <TextBlock Text="Сегодня" FontSize="11" FontWeight="SemiBold"
+                                                                       Foreground="{StaticResource AccentBrush}" />
+                                                        </Border>
                                                     </Grid>
+                                                </Border>
 
-                                                    <TextBlock Text="{Binding Text}" TextWrapping="Wrap" Margin="0,10,0,0" />
-                                                    <TextBlock Text="{Binding Meta}" Style="{StaticResource Muted}"
-                                                               FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"
-                                                               Visibility="{Binding Meta, Converter={StaticResource StringToVisibility}}" />
-                                                    <TextBlock Text="{Binding Status}" Foreground="{StaticResource SuccessBrush}"
-                                                               FontSize="12" FontWeight="SemiBold" Margin="0,4,0,0"
-                                                               Visibility="{Binding Status, Converter={StaticResource StringToVisibility}}" />
-                                                </StackPanel>
-                                            </Border>
+                                                <ItemsControl ItemsSource="{Binding Items}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <Border Style="{StaticResource Card}" Margin="0,0,0,8">
+                                                                <StackPanel>
+                                                                    <StackPanel Orientation="Horizontal">
+                                                                        <TextBlock Text="{Binding Subject}" FontWeight="SemiBold"
+                                                                                   TextWrapping="Wrap" VerticalAlignment="Center" />
+                                                                        <Border Style="{StaticResource Chip}" Margin="8,0,0,0">
+                                                                            <TextBlock Text="{Binding Type}" FontSize="11" FontWeight="SemiBold"
+                                                                                       Foreground="{StaticResource AccentBrush}" />
+                                                                        </Border>
+                                                                        <Border Background="#FFFBEB" CornerRadius="10" Padding="8,3"
+                                                                                Margin="6,0,0,0"
+                                                                                Visibility="{Binding IsImportant, Converter={StaticResource BoolToVisibility}}">
+                                                                            <TextBlock Text="Важно" FontSize="11" FontWeight="SemiBold"
+                                                                                       Foreground="{StaticResource WarningBrush}" />
+                                                                        </Border>
+                                                                    </StackPanel>
+
+                                                                    <TextBlock Text="{Binding Text}" TextWrapping="Wrap" Margin="0,10,0,0" />
+                                                                    <TextBlock Text="{Binding Meta}" Style="{StaticResource Muted}"
+                                                                               FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"
+                                                                               Visibility="{Binding Meta, Converter={StaticResource StringToVisibility}}" />
+                                                                    <TextBlock Text="{Binding Status}" Foreground="{StaticResource SuccessBrush}"
+                                                                               FontSize="12" FontWeight="SemiBold" Margin="0,4,0,0"
+                                                                               Visibility="{Binding Status, Converter={StaticResource StringToVisibility}}" />
+                                                                </StackPanel>
+                                                            </Border>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </StackPanel>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
@@ -447,7 +465,6 @@
                                                     </DataTemplate>
                                                 </DataGridTemplateColumn.CellTemplate>
                                             </DataGridTemplateColumn>
-                                            <DataGridTextColumn Header="Тип" Binding="{Binding Type}" Width="130" />
                                             <DataGridTextColumn Header="Работа" Binding="{Binding Work}" Width="*" />
                                         </DataGrid.Columns>
                                     </DataGrid>
