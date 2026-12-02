@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.Text.RegularExpressions;
@@ -432,6 +432,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             _api.SetAccessToken(null);
             IsAuthenticated = false;
             ErrorMessage = ToUserMessage(exception);
+            if (ErrorMessage.Contains("Госуслуг", StringComparison.OrdinalIgnoreCase))
+            {
+                IsTokenPanelVisible = true;
+                StatusMessage = "Откройте браузер, войдите через Госуслуги и вставьте полученный access_token в поле ниже.";
+            }
         }
         finally
         {

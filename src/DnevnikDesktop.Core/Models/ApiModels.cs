@@ -1,4 +1,4 @@
-﻿using System.Text.Json.Serialization;
+using System.Text.Json.Serialization;
 
 namespace DnevnikDesktop.Core.Models;
 
@@ -107,11 +107,18 @@ public sealed class EduGroup
     public string? Name { get; set; }
     public string? FullName { get; set; }
     public int Parallel { get; set; }
-    public long Timetable { get; set; }
+    public long? Timetable { get; set; }
     public string? Status { get; set; }
     public int StudyYear { get; set; }
     public string? EducationType { get; set; }
-    public List<Subject> Subjects { get; set; } = [];
+
+    private List<Subject> _subjects = [];
+    public List<Subject> Subjects
+    {
+        get => _subjects;
+        set => _subjects = value ?? [];
+    }
+
     public string? JournalType { get; set; }
 
     [JsonIgnore]

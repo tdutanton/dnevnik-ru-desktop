@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
@@ -12,11 +12,23 @@ namespace DnevnikDesktop.Core;
 /// </summary>
 public sealed class DnevnikApiClient : IDisposable
 {
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
+    private static readonly JsonSerializerOptions JsonOptions = CreateJsonOptions();
+
+    private static JsonSerializerOptions CreateJsonOptions()
     {
-        PropertyNameCaseInsensitive = true,
-        NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.AllowReadingFromString
-    };
+        var options = new JsonSerializerOptions(JsonSerializerDefaults.Web)
+        {
+            PropertyNameCaseInsensitive = true,
+            NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.AllowReadingFromString
+        };
+        options.Converters.Add(new TolerantInt32Converter());
+        options.Converters.Add(new TolerantNullableInt32Converter());
+        options.Converters.Add(new TolerantInt64Converter());
+        options.Converters.Add(new TolerantNullableInt64Converter());
+        options.Converters.Add(new TolerantBooleanConverter());
+        options.Converters.Add(new TolerantNullableBooleanConverter());
+        return options;
+    }
 
     private readonly HttpClient _http;
     private readonly bool _ownsHttpClient;

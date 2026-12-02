@@ -1,4 +1,4 @@
-﻿using System.Net;
+using System.Net;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
@@ -70,6 +70,11 @@ public static partial class LoginPageParser
 
         if (state.HasErrors)
         {
+            if (state.ErrorMessage?.Contains("госуслуг", StringComparison.OrdinalIgnoreCase) == true)
+            {
+                return "Для этой учётной записи вход по паролю отключён. Нажмите «Войти через браузер», выберите «Войти через Госуслуги», затем вставьте access_token в поле ниже.";
+            }
+
             return state.ErrorCode switch
             {
                 "login.login.error.emailorpassword" => "Неверный логин или пароль.",

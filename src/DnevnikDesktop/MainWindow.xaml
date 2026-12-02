@@ -1,4 +1,4 @@
-﻿<Window x:Class="DnevnikDesktop.MainWindow"
+<Window x:Class="DnevnikDesktop.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Дневник.ру Desktop"
@@ -82,7 +82,7 @@
                         <Separator Margin="0,18,0,10" />
 
                         <StackPanel Orientation="Horizontal">
-                            <Button Content="Войти через браузер"
+                            <Button Content="Войти через браузер / Госуслуги"
                                     Style="{StaticResource GhostButton}"
                                     Click="BrowserLogin_Click"
                                     IsEnabled="{Binding IsNotBusy}" />

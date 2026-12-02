@@ -1,4 +1,4 @@
-﻿using System.Net;
+using System.Net;
 using System.Text;
 using DnevnikDesktop.Core;
 using DnevnikDesktop.Core.Models;
@@ -80,6 +80,16 @@ Check("login page: captcha id", captchaState.CaptchaId == "id-abc");
 Check("login page: captcha image url",
     captchaState.CaptchaImageUrl == "https://login.dnevnik.ru/captcha/true/id-abc");
 
+const string gosuslugiHtml = """
+<div class="login__body__hint_error-message">
+  <div class="message">Вам доступен вход в Дневник.ру только через портал госуслуг. Пожалуйста, используйте метод авторизации "Войти через госуслуги".</div>
+</div>
+<script>require(['Login/Login'], function () { arguments[0](JSON.parse('\x7b\x22hasErrors\x22\x3atrue,\x22firstErrorText\x22\x3a\x22login.login.error.emailorpassword\x22\x7d')); });</script>
+""";
+var gosuslugiState = LoginPageParser.Parse(gosuslugiHtml);
+Check("login page: gosuslugi policy detected",
+    LoginPageParser.GetErrorMessage(gosuslugiState).Contains("Госуслуги", StringComparison.OrdinalIgnoreCase));
+
 // --- API client: заголовок, query и десериализация ---
 var apiHandler = new FakeHandler(request =>
 {
@@ -156,6 +166,33 @@ catch (DnevnikApiException exception)
 {
     Check("api: 401 throws", exception.StatusCode == HttpStatusCode.Unauthorized && exception.ApiErrorType == "tokenRequired");
 }
+
+// --- API client: null в необязательных числовых/списочных полях не роняет ответ ---
+var nullFieldsHandler = new FakeHandler(request =>
+{
+    if (request.RequestUri!.AbsolutePath.EndsWith("/users/me/context"))
+    {
+        return Json("""
+        {"userId":1,"personId":2,"roles":["EduParent"],
+         "children":[{"personId":3,"groupIds":[10],"schoolIds":[20]}],
+         "schools":[{"id":20,"name":"Школа"}],
+         "eduGroups":[{"id":10,"name":"7А","type":"Grade","status":"Active","timetable":null,"subjects":null}]}
+        """);
+    }
+
+    return Json("""
+    {"days":[{"date":"2026-12-02T00:00:00","lessons":[],"subjects":[],
+      "works":[{"id":1,"text":"task","maxMarkValue":null,"isImportant":null}]}]}
+    """);
+});
+using var nullApi = new DnevnikApiClient(new HttpClient(nullFieldsHandler) { BaseAddress = new Uri("https://api.dnevnik.ru/v2/") });
+nullApi.SetAccessToken("token");
+var nullContext = await nullApi.GetContextAsync();
+var nullSchedule = await nullApi.GetScheduleAsync(3, 10, new DateOnly(2026, 12, 2), new DateOnly(2026, 12, 8));
+Check("api: null timetable/subjects tolerated", nullContext.EduGroups[0].Timetable is null &&
+                                                    nullContext.EduGroups[0].Subjects.Count == 0);
+Check("api: null maxMarkValue tolerated", nullSchedule.Days[0].Works[0].MaxMarkValue == 0 &&
+                                          nullSchedule.Days[0].Works[0].IsImportant == false);
 
 // --- Auth: redirect с access_token во фрагменте ---
 var authHandler = new FakeHandler(request =>
